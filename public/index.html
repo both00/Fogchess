@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111315"><title>FogChess — Play chess together</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="authView" class="auth-screen">
+  <div class="auth-brand"><div class="logo">♞</div><span>FOG<span class="muted">CHESS</span></span></div>
+  <div class="auth-card">
+    <div class="auth-tabs"><button class="tab active" data-tab="login">Log in</button><button class="tab" data-tab="register">Create account</button></div>
+    <div id="loginForm" class="auth-form"><p class="eyebrow">WELCOME BACK</p><h1>Back to the board.</h1><label>Username or email<input id="loginName" autocomplete="username" placeholder="Your username or email"></label><label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your password"></label><button class="btn primary full" id="loginBtn">Log in <span>→</span></button></div>
+    <div id="registerForm" class="auth-form hidden"><p class="eyebrow">JOIN THE TABLE</p><h1>Create your account.</h1><label>Username<input id="regUsername" maxlength="24" autocomplete="username" placeholder="3–24 letters, numbers or _"></label><label>Display name<input id="regDisplay" maxlength="40" placeholder="How players see you"></label><label>Email<input id="regEmail" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Password<input id="regPassword" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label><button class="btn primary full" id="registerBtn">Create account <span>→</span></button></div>
+    <p class="auth-note">By continuing, you agree to play fair and be respectful.</p><div id="authError" class="notice hidden"></div>
+  </div><p class="auth-footer">A quieter place to play. <b>FOGCHESS</b></p>
+</div>
+
+<div id="appView" class="app hidden">
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="brand-icon">♞</span><span>FOG<span>CHESS</span></span></a>
+    <div class="profile-mini"><div class="avatar" id="sideAvatar">♟</div><div><b id="sideName">Player</b><small id="sideLevel">Level 1</small></div><button id="settingsOpen" class="dots">•••</button></div>
+    <div class="nav-label">PLAY</div>
+    <button class="nav-item active" data-page="play"><span>♟</span> Play chess</button>
+    <button class="nav-item" data-page="friends"><span>♙</span> Friends <i id="friendBadge" class="count hidden">0</i></button>
+    <button class="nav-item" data-page="chat"><span>▤</span> Messages</button>
+    <div class="sidebar-bottom"><div class="online-indicator"></div><span>Connected</span><button id="logoutBtn">Log out ↗</button></div>
+  </aside>
+
+  <main class="main">
+    <header class="header"><div><p class="eyebrow" id="pageEyebrow">GAME ROOM</p><h1 id="pageTitle">Your next move.</h1></div><div class="header-right"><span class="level-chip" id="levelChip">LEVEL 1</span><div class="avatar small" id="headerAvatar">♟</div></div></header>
+
+    <section id="playPage" class="page">
+      <div class="play-grid">
+        <div class="board-column">
+          <div class="game-player opponent"><div class="avatar" id="opponentAvatar">♚</div><div><b id="opponentName">Waiting for opponent</b><small id="opponentLevel">Invite a friend to play</small></div><span class="player-clock" id="opponentClock">—</span></div>
+          <div class="board-shell"><div class="chessboard" id="chessboard"></div></div>
+          <div class="game-player self"><div class="avatar" id="myGameAvatar">♟</div><div><b id="myGameName">You</b><small id="myGameLevel">Level 1</small></div><span class="player-clock" id="myClock">—</span></div>
+          <div class="board-actions"><button class="btn subtle" id="resignBtn" disabled>Resign</button><button class="btn subtle" id="quitBtn" disabled>Quit game</button><button class="btn subtle" id="flipBtn">⇅ Flip board</button></div>
+        </div>
+        <div class="play-side">
+          <div class="card game-card"><div class="card-top"><span class="eyebrow">GAME MODE</span><span class="tag">BETA</span></div><h2>Play a friend</h2><p>Challenge a friend to a live match. Both players need to be online.</p><select id="friendSelect"><option value="">Choose a friend…</option></select><button class="btn primary full" id="challengeBtn">Send chess request ↗</button><div class="divider"></div><div class="mode-row"><span>♜</span><div><b>Casual</b><small>Friendly game · no rating change</small></div><span class="selected-check">✓</span></div><div class="mode-row disabled"><span>♛</span><div><b>Ranked</b><small>Coming soon</small></div><span class="soon">SOON</span></div></div>
+          <div class="card"><div class="card-top"><span class="eyebrow">MOVE HISTORY</span><span id="moveTotal" class="muted">0 moves</span></div><div id="moveHistory" class="move-history"><p class="muted empty">Moves will show here when a game starts.</p></div></div>
+          <div class="card tips-card"><span class="tip-icon">✦</span><div><b>Make your move.</b><p>Select a piece, then tap a highlighted square. Have fun and play fair.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="friendsPage" class="page hidden">
+      <div class="section-head"><div><h2>Your people.</h2><p>Find players and build your chess circle.</p></div></div>
+      <div class="card search-card"><label class="search-label">FIND PLAYERS<input id="userSearch" placeholder="Search by username or display name…"></label><div id="searchResults" class="people-list"></div></div>
+      <div class="two-cards"><div class="card"><div class="card-top"><h3>Friend requests</h3><span id="incomingCount" class="count">0</span></div><div id="incomingList" class="people-list"><p class="muted empty">No incoming requests.</p></div></div><div class="card"><div class="card-top"><h3>Friends</h3><span id="friendsCount" class="muted">0</span></div><div id="friendsList" class="people-list"><p class="muted empty">No friends yet. Search for a player!</p></div></div></div>
+    </section>
+
+    <section id="chatPage" class="page hidden">
+      <div class="chat-layout card"><div class="chat-people"><div class="card-top"><h3>Messages</h3></div><div id="chatFriendList" class="people-list"><p class="muted empty">Add a friend to start chatting.</p></div></div><div class="chat-main"><div id="chatEmpty" class="chat-empty"><span>▤</span><h2>Your conversations live here.</h2><p>Choose a friend to send a message.</p></div><div id="chatActive" class="hidden chat-active"><div class="chat-heading"><div class="avatar" id="chatAvatar">♟</div><div><b id="chatName">Friend</b><small>Friend</small></div><button id="chatChallenge" class="btn subtle">♞ Challenge</button></div><div id="chatMessages" class="chat-messages"></div><form id="chatForm" class="chat-compose"><button type="button" id="emojiBtn" class="emoji-btn" title="Add emoji">☺</button><input id="chatInput" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn primary" type="submit">Send ↑</button><div id="emojiTray" class="emoji-tray hidden">😀 😄 😂 🥳 😎 🤔 👏 ❤️ 🔥 ♟️ ♛</div></form></div></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-overlay hidden" id="settingsModal"><div class="modal settings-modal"><button class="modal-x" data-close="settingsModal">×</button><p class="eyebrow">YOUR ACCOUNT</p><h2>Settings</h2><label>Display name<input id="settingDisplay" maxlength="40"></label><label>Profile symbol<select id="settingAvatar"><option>♟</option><option>♞</option><option>♜</option><option>♛</option><option>♚</option><option>♝</option><option>🐺</option><option>🦊</option><option>🐼</option><option>🐱</option><option>🐸</option><option>👑</option></select></label><div class="label-like">BACKGROUND EDITOR</div><div class="background-options"><button data-bg="slate" class="bg-choice slate"></button><button data-bg="midnight" class="bg-choice midnight"></button><button data-bg="fog" class="bg-choice fog"></button><button data-bg="forest" class="bg-choice forest"></button><button data-bg="violet" class="bg-choice violet"></button><button data-bg="sand" class="bg-choice sand"></button></div><button id="saveProfile" class="btn primary full">Save changes</button><div class="danger-zone"><b>Delete account</b><p>This permanently removes your profile, friendships and messages.</p><input id="deletePassword" type="password" placeholder="Confirm your password"><button id="deleteAccount" class="btn danger full">Delete my account</button></div><div id="settingsError" class="notice hidden"></div></div></div>
+<div class="modal-overlay hidden" id="inviteModal"><div class="modal"><p class="eyebrow">CHESS REQUEST</p><div class="invite-icon">♞</div><h2 id="inviteTitle">A friend challenged you!</h2><p id="inviteText">Would you like to play a casual match?</p><div class="modal-actions"><button id="declineInvite" class="btn subtle">Not now</button><button id="acceptInvite" class="btn primary">Accept challenge</button></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/socket.io/socket.io.js"></script><script type="module" src="/app.js"></script>
+</body></html>
