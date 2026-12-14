@@ -1,4 +1,5 @@
-import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js";\nconst $=id=>document.getElementById(id);
+import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js";
+const $=id=>document.getElementById(id);
 let me=null, friends=[], incoming=[], outgoing=[], socket=null, activeFriend=null, game=null, pendingInvite=null, selected=null, legalTargets=[], flipped=false, currentFen=null, chosenBg="slate";
 const glyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
 let chess=null;
