@@ -13,3 +13,5 @@ body[data-bg="midnight"]{background:#0d1018}body[data-bg="fog"]{background:#343b
 @media(max-width:420px){.play-side{display:flex}.header{margin-bottom:18px}.board-shell{padding:5px}.piece{font-size:clamp(25px,10vw,43px)}.auth-card{padding:22px}.chat-layout{grid-template-columns:94px 1fr}.chat-compose{padding:7px}.chat-compose .btn{padding:9px}}
 
 .game-card label{display:block;color:#aeb7c0;font-size:10px;margin:4px 0 2px}
+
+.clock-settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 2px 12px}.clock-settings label{font:10px 'DM Mono';letter-spacing:.1em;color:#aeb7c0}.clock-settings select,.clock-settings input{background:#111417;color:#e6e9ed;border:1px solid #3b424a;border-radius:7px;padding:8px 10px;font-size:11px}.clock-settings input{width:78px}.clock-settings span{font-size:10px;color:#89939e}.player-clock{font:700 16px 'DM Mono';background:#111417;border:1px solid #3b424a;border-radius:7px;padding:7px 10px;min-width:76px;text-align:center;color:#e9edf1}.player-clock.active{border-color:#d9e0e7;color:#fff;box-shadow:0 0 0 1px #d9e0e733}.player-clock.low{color:#ff8d8d;border-color:#a94b4b}

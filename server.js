@@ -225,7 +225,8 @@ app.post("/api/games/invite", requireAuth, asyncRoute(async (req,res) => {
   const target=Number(req.body.userId);
   if(!await areFriends(req.session.userId,target))return res.status(403).json({error:"You can only challenge a friend."});
   const sender=await pool.query("SELECT id,username,display_name,avatar,level FROM users WHERE id=$1",[req.session.userId]);
-  io.to(`user:${target}`).emit("game-invite",{from:publicUser(sender.rows[0])});
+  const clockSeconds=Math.min(10800,Math.max(60,Number(req.body.clockSeconds)||300));
+  io.to(`user:${target}`).emit("game-invite",{from:publicUser(sender.rows[0]),clockSeconds});
   res.json({ok:true});
 }));
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Server error. Please try again."});});
@@ -246,15 +247,16 @@ io.on("connection",socket=>socket.join(`user:${socket.userId}`));
 const gameRooms = new Map();
 const gamesByUser = new Map();
 io.on("connection",socket=>{
-  socket.on("game:accept",async ({opponentId}={})=>{
+  socket.on("game:accept",async ({opponentId,clockSeconds}={})=>{
     const opponent=String(opponentId||"");
     if(!/^\d+$/.test(opponent)||opponent===socket.userId||!await areFriends(socket.userId,opponent))return;
     const room=require("crypto").randomUUID();
     const white=socket.userId,black=opponent;
-    const game={id:room,white,black,chess:new Chess(),status:"active"};
+    const seconds=Math.min(10800,Math.max(60,Number(clockSeconds)||300));
+    const game={id:room,white,black,chess:new Chess(),status:"active",clockSeconds:seconds};
     gameRooms.set(room,game);gamesByUser.set(white,room);gamesByUser.set(black,room);
-    io.to(`user:${white}`).emit("game-start",{id:room,color:"w",fen:game.chess.fen()});
-    io.to(`user:${black}`).emit("game-start",{id:room,color:"b",fen:game.chess.fen()});
+    io.to(`user:${white}`).emit("game-start",{id:room,color:"w",fen:game.chess.fen(),clockSeconds:seconds});
+    io.to(`user:${black}`).emit("game-start",{id:room,color:"b",fen:game.chess.fen(),clockSeconds:seconds});
   });
   socket.on("game:move",({gameId,from,to,promotion}={})=>{
     const game=gameRooms.get(gameId);if(!game||game.status!=="active")return;
