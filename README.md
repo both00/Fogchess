@@ -7,6 +7,7 @@ A responsive chess community website with account registration/login, profiles, 
 - PostgreSQL-backed users, friend relationships, chat history and session storage.
 - Search players, send/accept friend requests, remove friends through the API.
 - Live friend challenges and legal chess moves validated by `chess.js` on the server.
+- Solo games against a built-in chess bot with Easy, Medium and Hard search settings. Bot games run in the browser and do not change ratings or require another account.
 - Resign and quit controls, move history, board flip and promotion (queen default).
 - Profile display name, avatar symbol, six background choices, and password-confirmed account deletion.
 - Responsive dark monochrome interface.
@@ -22,7 +23,7 @@ A responsive chess community website with account registration/login, profiles, 
    - `SESSION_SECRET` = a long random secret (at least 32 characters)
    - `NODE_ENV` = `production`
 5. Deploy. On startup, FogChess creates the required PostgreSQL tables automatically.
-6. Open the Render URL, create two accounts in separate browsers/devices, add each other as friends, then send a chess request.
+6. Open the Render URL and create an account. To play solo, choose **Play against a bot** on the Play chess page. To play a friend, create two accounts in separate browsers/devices, add each other as friends, then send a chess request.
 
 ## Run locally (optional)
 - Install Node.js 20 or newer.

@@ -2,7 +2,7 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/ches
 const $=id=>document.getElementById(id);
 let me=null, friends=[], incoming=[], outgoing=[], socket=null, activeFriend=null, game=null, pendingInvite=null, selected=null, legalTargets=[], flipped=false, currentFen=null, chosenBg="slate";
 const glyph={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
-let chess=null;
+let chess=null, botThinking=false, botDifficulty="medium";
 function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").classList.add("hidden"),2600)}
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",headers:{"Content-Type":"application/json",...(opts.headers||{})},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed");return d}
 function showAuth(tab="login"){$("authView").classList.remove("hidden");$("appView").classList.add("hidden");document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));$("loginForm").classList.toggle("hidden",tab!=="login");$("registerForm").classList.toggle("hidden",tab!=="register");$("authError").classList.add("hidden")}
@@ -27,12 +27,46 @@ $("challengeBtn").onclick=()=>{const id=$("friendSelect").value;if(!id)return to
 $("acceptInvite").onclick=()=>{if(pendingInvite){socket.emit("game:accept",{opponentId:pendingInvite.id});$("inviteModal").classList.add("hidden");}};
 $("declineInvite").onclick=()=>$("inviteModal").classList.add("hidden");
 function startGame(d){game={id:d.id,color:d.color,opponent:pendingInvite};pendingInvite=null;chess=new Chess(d.fen);currentFen=d.fen;selected=null;legalTargets=[];$("statusTag").textContent="LIVE MATCH";$("statusText").textContent=d.color==="w"?"Your turn — White":"Black to move";$("statusSub").textContent="Casual game · Play your best.";const opp=game.opponent||{};$("opponentName").textContent=opp.displayName||"Friend";$("opponentLevel").textContent=opp.level?"Level "+opp.level:"Online opponent";$("opponentAvatar").textContent=opp.avatar||"♚";$("myGameName").textContent=me.displayName;$("myGameLevel").textContent="Level "+me.level;$("myGameAvatar").textContent=me.avatar;$("resignBtn").disabled=false;$("quitBtn").disabled=false;renderBoard();renderHistory();showPage("play")}
+function startBotGame(){
+  if(game&&confirm("Start a new game? Your current match will end.")){
+    if(!game.bot)socket.emit("game:quit",{gameId:game.id});game=null;
+  } else if(game) return;
+  botDifficulty=$("botDifficulty").value;
+  game={id:"local-bot",color:"w",bot:true,opponent:{displayName:"FogChess Bot",avatar:"🤖",level:botDifficulty.toUpperCase()}};
+  pendingInvite=null;chess=new Chess();currentFen=chess.fen();selected=null;legalTargets=[];botThinking=false;flipped=false;
+  $("statusTag").textContent="VS COMPUTER";$("statusText").textContent="Your turn — White";$("statusSub").textContent="You are White · Computer plays Black.";
+  $("opponentName").textContent="FogChess Bot";$("opponentLevel").textContent=botDifficulty[0].toUpperCase()+botDifficulty.slice(1)+" difficulty";$("opponentAvatar").textContent="🤖";
+  $("myGameName").textContent=me.displayName;$("myGameLevel").textContent="Level "+me.level;$("myGameAvatar").textContent=me.avatar;
+  $("resignBtn").disabled=false;$("quitBtn").disabled=false;renderBoard();renderHistory();showPage("play");
+}
+$("botStartBtn").onclick=startBotGame;
+function evaluatePosition(pos){const values={p:100,n:320,b:335,r:500,q:900,k:20000};let score=0;for(const row of pos.board())for(const piece of row)if(piece)score+=(piece.color==="w"?1:-1)*values[piece.type];return score;}
+function botSearch(pos,depth,alpha,beta,ply=0){
+  if(pos.isCheckmate())return -100000+ply;
+  if(pos.isDraw()||pos.isStalemate()||pos.isThreefoldRepetition()||pos.isInsufficientMaterial())return 0;
+  if(depth===0)return (pos.turn()==="w"?1:-1)*evaluatePosition(pos);
+  const moves=pos.moves({verbose:true});moves.sort((a,b)=>(b.captured?1:0)-(a.captured?1:0));let best=-Infinity;
+  for(const move of moves){const next=new Chess(pos.fen());next.move({from:move.from,to:move.to,promotion:move.promotion||"q"});const score=-botSearch(next,depth-1,-beta,-alpha,ply+1);if(score>best)best=score;if(score>alpha)alpha=score;if(alpha>=beta)break;}return best;
+}
+function makeBotMove(){
+  if(!game||!game.bot||!chess||chess.turn()!=="b"||chess.isGameOver())return;
+  botThinking=true;$("statusText").textContent="FogChess Bot is thinking…";$("statusSub").textContent="The computer is choosing a legal move.";
+  setTimeout(()=>{
+    if(!game||!game.bot||!chess||chess.turn()!=="b")return;
+    const depth=botDifficulty==="easy"?1:botDifficulty==="medium"?2:3;
+    const moves=chess.moves({verbose:true});const scored=moves.map(m=>{const next=new Chess(chess.fen());next.move({from:m.from,to:m.to,promotion:m.promotion||"q"});return {move:m,score:-botSearch(next,depth-1,-Infinity,Infinity,1)}}).sort((a,b)=>b.score-a.score);
+    let choice;if(botDifficulty==="easy")choice=scored[Math.floor(Math.random()*Math.min(5,scored.length))];else if(botDifficulty==="medium"){const top=scored.filter(x=>x.score>=scored[0].score-90);choice=top[Math.floor(Math.random()*Math.min(3,top.length))]}else choice=scored[0];
+    if(choice)chess.move({from:choice.move.from,to:choice.move.to,promotion:choice.move.promotion||"q"});
+    botThinking=false;selected=null;legalTargets=[];renderBoard();renderHistory();updateBotStatus();
+  },350);
+}
+function updateBotStatus(){if(!chess)return;if(chess.isGameOver()){$("statusTag").textContent="FINISHED";$("statusText").textContent=chess.isCheckmate()?(chess.turn()==="w"?"Checkmate — Bot wins.":"Checkmate — You win!"):"Draw game.";$("statusSub").textContent="Start another game whenever you're ready.";endGameUI();}else{$("statusTag").textContent="VS COMPUTER";$("statusText").textContent=chess.turn()==="w"?"Your turn — White":"Bot's turn — Black";$("statusSub").textContent=chess.isCheck()?"Check!":"You are playing the computer.";}}
 function renderBoard(){if(!chess)return;const board=chess.board(),squares=[];let kingCheck=null;if(chess.isCheck()){for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=board[r][c];if(p&&p.type==="k"&&p.color===chess.turn())kingCheck=String.fromCharCode(97+c)+(8-r)}}const last=chess.history({verbose:true}).slice(-1)[0];const order=flipped?[...Array(64).keys()].reverse():[...Array(64).keys()];order.forEach(n=>{const row=Math.floor(n/8),col=n%8,br=flipped?7-row:row,bc=flipped?7-col:col,sq=String.fromCharCode(97+bc)+(8-br),p=board[br][bc];const el=document.createElement("button");el.className="square "+((br+bc)%2?"dark":"light");el.dataset.square=sq;el.setAttribute("aria-label",sq+(p?", "+p.color+" "+p.type:""));if(selected===sq)el.classList.add("selected");if(last&&(last.from===sq||last.to===sq))el.classList.add("last");if(kingCheck===sq)el.classList.add("check");if(p){const span=document.createElement("span");span.className="piece "+(p.color==="w"?"white":"black");span.textContent=glyph[p.color==="w"?p.type.toUpperCase():p.type];el.append(span)}if(legalTargets.includes(sq)){const mark=document.createElement("span");mark.className=p?"capture-ring":"dot";el.append(mark)}el.onclick=()=>squareClick(sq);squares.push(el)});$("chessboard").replaceChildren(...squares)}
-function squareClick(sq){if(!game||!chess||$("statusTag").textContent==="FINISHED")return;if(chess.turn()!==game.color){toast("Wait for your opponent's move.");return}const piece=chess.get(sq);if(selected&&legalTargets.includes(sq)){let move;try{move=chess.move({from:selected,to:sq,promotion:"q"})}catch{}if(move){socket.emit("game:move",{gameId:game.id,from:selected,to:sq,promotion:"q"});selected=null;legalTargets=[];renderBoard();renderHistory();return}}if(piece&&piece.color===game.color){selected=sq;legalTargets=chess.moves({square:sq,verbose:true}).map(m=>m.to)}else{selected=null;legalTargets=[]}renderBoard()}
+function squareClick(sq){if(!game||!chess||$("statusTag").textContent==="FINISHED"||botThinking)return;if(chess.turn()!==game.color){toast("Wait for your opponent's move.");return}const piece=chess.get(sq);if(selected&&legalTargets.includes(sq)){let move;try{move=chess.move({from:selected,to:sq,promotion:"q"})}catch{}if(move){if(game.bot){selected=null;legalTargets=[];renderBoard();renderHistory();updateBotStatus();if(!chess.isGameOver())makeBotMove();}else{socket.emit("game:move",{gameId:game.id,from:selected,to:sq,promotion:"q"});selected=null;legalTargets=[];renderBoard();renderHistory();}return}}if(piece&&piece.color===game.color){selected=sq;legalTargets=chess.moves({square:sq,verbose:true}).map(m=>m.to)}else{selected=null;legalTargets=[]}renderBoard()}
 function renderHistory(){if(!chess)return;const h=chess.history();$("moveTotal").textContent=h.length+" moves";$("moveHistory").replaceChildren();if(!h.length){$("moveHistory").innerHTML='<p class="muted empty">No moves yet.</p>';return}for(let i=0;i<h.length;i+=2){const row=document.createElement("div");row.className="move-pair";const no=document.createElement("span");no.className="move-no";no.textContent=(i/2+1)+".";const w=document.createElement("span");w.textContent=h[i];const b=document.createElement("span");b.textContent=h[i+1]||"…";row.append(no,w,b);$("moveHistory").append(row)}}
 function endGameUI(){$("resignBtn").disabled=true;$("quitBtn").disabled=true;game=null}
-$("resignBtn").onclick=()=>{if(game&&confirm("Resign this game?")){socket.emit("game:resign",{gameId:game.id});}};
-$("quitBtn").onclick=()=>{if(game&&confirm("Quit this game? The match will end.")){socket.emit("game:quit",{gameId:game.id});}};
+$("resignBtn").onclick=()=>{if(game&&confirm("Resign this game?")){if(game.bot){$("statusTag").textContent="FINISHED";$("statusText").textContent="You resigned — Bot wins.";$("statusSub").textContent="Start another game whenever you're ready.";endGameUI()}else socket.emit("game:resign",{gameId:game.id});}};
+$("quitBtn").onclick=()=>{if(game&&confirm("Quit this game? The match will end.")){if(game.bot){$("statusTag").textContent="FINISHED";$("statusText").textContent="You left the game.";$("statusSub").textContent="Start another game whenever you're ready.";endGameUI()}else socket.emit("game:quit",{gameId:game.id});}};
 $("flipBtn").onclick=()=>{flipped=!flipped;renderBoard()};
 function renderChatFriends(){$("chatFriendList").replaceChildren();if(!friends.length){$("chatFriendList").innerHTML='<p class="muted empty">Add a friend to start chatting.</p>';return}friends.forEach(f=>{$("chatFriendList").append(person(f,"Open",()=>openChat(f)))})}
 async function openChat(friend){activeFriend=friend;$("chatEmpty").classList.add("hidden");$("chatActive").classList.remove("hidden");$("chatName").textContent=friend.displayName;$("chatAvatar").textContent=friend.avatar;$("chatMessages").replaceChildren();showPage("chat");try{const d=await api("/api/messages/"+friend.id);$("chatMessages").replaceChildren();d.messages.forEach(appendMessage);$("chatMessages").scrollTop=$("chatMessages").scrollHeight}catch(e){toast(e.message)}}
